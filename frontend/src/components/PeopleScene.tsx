@@ -11,6 +11,9 @@ const CAPTIONS = [
   },
 ]
 
+/** The scene is this tall so that there is room to scroll through it. */
+export const SCENE_HEIGHT = 'h-[420vh]'
+
 /** Share of the scroll spent resting on each caption rather than changing. */
 const REST = 0.45
 const DIM = 0.1
@@ -56,7 +59,7 @@ export function PeopleScene({ counts }: { counts: number[] }) {
   return (
     <section
       aria-label="How 3 criteria narrow the patients down"
-      className="relative h-[420vh] bg-deep text-white"
+      className={`relative bg-deep text-white ${SCENE_HEIGHT}`}
       ref={section}
     >
       <ol className="sr-only">

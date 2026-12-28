@@ -1,7 +1,7 @@
 import { ArrowRight, Minus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useLayoutEffect } from 'react'
 import { LiveAnswer } from '../components/LiveAnswer'
-import { PeopleScene } from '../components/PeopleScene'
+import { PeopleScene, SCENE_HEIGHT } from '../components/PeopleScene'
 import { SiteLayout, TryLink } from '../components/SiteLayout'
 import { useResearchCounts } from '../useResearchCounts'
 
@@ -45,6 +45,14 @@ const RECORD = [
 
 export default function LandingPage() {
   const counts = useResearchCounts()
+  const sceneMissing = counts === 'unavailable'
+
+  // The browser looks for the #section before this page has drawn it, so go
+  // there now, and again if the scene above it turns out not to be shown.
+  useLayoutEffect(() => {
+    const section = document.getElementById(window.location.hash.slice(1))
+    section?.scrollIntoView({ behavior: 'instant' })
+  }, [sceneMissing])
 
   return (
     <SiteLayout page="home">
@@ -68,6 +76,8 @@ export default function LandingPage() {
       </Section>
 
       {Array.isArray(counts) && <PeopleScene counts={counts} />}
+      {/* Holds the scene's place while it loads, so nothing below it jumps. */}
+      {counts === null && <div className={`bg-deep ${SCENE_HEIGHT}`} />}
 
       <div className="border-border border-y bg-surface">
         <Section className="py-20 lg:py-24" id="how-it-works">

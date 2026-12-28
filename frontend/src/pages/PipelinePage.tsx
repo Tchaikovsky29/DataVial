@@ -1,7 +1,8 @@
-import { MotionConfig, motion, useScroll } from 'motion/react'
+import { MotionConfig, type MotionValue, motion, useScroll, useSpring } from 'motion/react'
 import { type ReactNode, useRef, useState } from 'react'
 import { BatchView } from '../components/pipeline/BatchView'
 import { SiteLayout, TryLink } from '../components/SiteLayout'
+import { cn } from '../lib/utils'
 
 interface Step {
   title: string
@@ -95,13 +96,8 @@ export default function PipelinePage() {
               <BatchView step={step} />
             </div>
 
-            <ol className="relative lg:pl-8">
-              <span aria-hidden className="absolute inset-y-0 left-0 hidden w-0.5 bg-border lg:block" />
-              <motion.span
-                aria-hidden
-                className="absolute inset-y-0 left-0 hidden w-0.5 origin-top bg-primary lg:block"
-                style={{ scaleY: scrollYProgress }}
-              />
+            <ol className="relative lg:pl-12">
+              <ProgressRail progress={scrollYProgress} step={step} />
               {STEPS.map(({ title, text, facts }, index) => (
                 <motion.li
                   className="flex min-h-[75svh] flex-col justify-center py-10 lg:min-h-[85vh]"
@@ -139,6 +135,32 @@ export default function PipelinePage() {
         </div>
       </SiteLayout>
     </MotionConfig>
+  )
+}
+
+/** Stays on screen and fills from top to bottom as the steps go by. */
+function ProgressRail({ progress, step }: { progress: MotionValue<number>; step: number }) {
+  const smooth = useSpring(progress, { stiffness: 140, damping: 28, restDelta: 0.001 })
+  return (
+    <li aria-hidden className="absolute inset-y-0 left-0 hidden w-3 lg:block">
+      <div className="sticky top-28 h-[calc(100vh-11rem)]">
+        <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-border" />
+        <motion.span
+          className="absolute inset-y-0 left-[calc(50%-1px)] w-0.5 origin-top rounded-full bg-primary"
+          style={{ scaleY: smooth }}
+        />
+        {STEPS.map(({ title }, index) => (
+          <span
+            className={cn(
+              'absolute left-0 size-3 -translate-y-1/2 rounded-full border-2 transition-colors duration-300',
+              index <= step ? 'border-primary bg-primary' : 'border-border bg-background',
+            )}
+            key={title}
+            style={{ top: `${(100 * index) / STEPS.length}%` }}
+          />
+        ))}
+      </div>
+    </li>
   )
 }
 

@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import { cn } from '../lib/utils'
 
 const LINKS = [
-  { href: '/pipeline/', label: 'How it works' },
+  { href: '/#how-it-works', label: 'How it works' },
+  { href: '/pipeline/', label: 'Follow the data' },
   { href: '/#privacy', label: 'Privacy' },
   { href: '/docs', label: 'API docs' },
 ]

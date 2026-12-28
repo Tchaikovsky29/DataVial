@@ -8,6 +8,7 @@ import duckdb
 
 from .ingest import IngestError, ingest, rejection_summary, row_counts
 from .normalize import change_summary, normalize
+from .privacy import PrivacyError, load_or_create_key, publish
 
 
 def main() -> int:
@@ -16,19 +17,25 @@ def main() -> int:
                         help="folder holding the four source CSV files")
     parser.add_argument("--work", type=Path, default=Path("work"),
                         help="private folder for the store that still has identifiers")
+    parser.add_argument("--output", type=Path, default=Path("output"),
+                        help="folder for the research store, which has no identifiers")
     args = parser.parse_args()
 
     args.work.mkdir(parents=True, exist_ok=True)
+    args.work.chmod(0o700)  # it holds identifiers and the secret key
     store = args.work / "private.duckdb"
     store.unlink(missing_ok=True)  # every run is a full rebuild
+    research_store = args.output / "research.duckdb"
     with duckdb.connect(store) as con:
         try:
             ingest(con, args.data)
-        except IngestError as error:
+            normalize(con)
+            publish(con, load_or_create_key(args.work / "secret.key"), research_store)
+        except (IngestError, PrivacyError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 1
-        normalize(con)
         _print_report(con)
+    print(f"\nResearch store: {research_store}")
     return 0
 
 

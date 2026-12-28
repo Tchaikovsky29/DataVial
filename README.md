@@ -2,7 +2,7 @@
 
 Turns raw patient records into one clean, private dataset that researchers can query.
 
-**Status:** ingestion and normalization are built. Privacy and the query API are next.
+**Status:** ingestion, normalization and privacy are built. The query API is next.
 
 ## Run
 
@@ -14,7 +14,10 @@ python -m src --data path/to/coherent-clinical-data-csv
 python -m pytest
 ```
 
-`--data` accepts any folder with the same four files. The store goes to `work/private.duckdb` (change it with `--work`). **It still contains identifiers, so never share it.**
+`--data` accepts any folder with the same four files. It writes two folders:
+
+- `output/research.duckdb` (change with `--output`): the research store, with no identifying details.
+- `work/` (change with `--work`): the private store and the secret key. **It contains identifiers, so never share it.**
 
 ## Ingestion rules
 
@@ -61,4 +64,20 @@ Counts are for the supplied data. Altered rows are counted in `audit.changes`; r
 - **Corrected labels:** 12,773 globulin rows say `g/L`, but their values (2.0 to 3.5) only make sense as `g/dL`. 14,640 eGFR rows say `mL/min`, but their LOINC code is defined per 1.73 m2.
 - **One unit per test** is set in `src/reference/lab_tests.csv`. A test that is not listed uses the unit most of its rows have, and rows in other units are rejected.
 - **Brand-only products** such as Mirena are mapped by hand in `src/drug_names.py`. Add new brands there.
-- **Names, addresses, ID numbers and encounter IDs** are not copied into the normalized tables. Patient IDs are still the originals until the privacy stage.
+- **Names, addresses, ID numbers and encounter IDs** are not copied into the normalized tables. Patient IDs are replaced in the next stage.
+
+## Privacy rules
+
+| What | How |
+|---|---|
+| Patient ID | Replaced by a made-up ID, a keyed hash (HMAC-SHA256) of the original |
+| Names, addresses, SSN, licence, passport, encounter and payer IDs, birthplace, coordinates | Left out. The made-up patient ID stands in for all of them |
+| Dates | Each patient's dates all move back by the same 1 to 365 days, so the gaps between events are unchanged |
+| Birth date | Left out. Each event has the patient's exact age instead, with 90 and over stored as 90 |
+| Race and ethnicity | `withheld` where fewer than 10 patients share the same gender, race and ethnicity (17 patients) |
+| Text results, drug names and code descriptions | `withheld` or left out when fewer than 10 patients share them, which also stops a name typed into a text field |
+| Row numbers and row order | Removed, so rows cannot be matched to the source files |
+
+- **Stable IDs:** the key is created on the first run in `work/secret.key`. Keep it and later runs give the same IDs and shifts; delete it and they all change.
+- **Final check:** before the store is published, all its text is searched for every patient's ID numbers, address and full name. Any match stops the run and nothing is published.
+- **Known limits:** the store still has one row per event, so an unusual medical history could single someone out. Share it only through the query API. A long record can also show that someone is over 90, because it can start at age 0.

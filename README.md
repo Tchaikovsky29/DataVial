@@ -19,6 +19,14 @@ python -m pytest
 - `output/research.duckdb` (change with `--output`): the research store, with no identifying details.
 - `work/` (change with `--work`): the private store and the secret key. **It contains identifiers, so never share it.**
 
+## Demo
+
+```bash
+python -m src.demo --data path/to/coherent-clinical-data-csv
+```
+
+It answers the research question, adds nine bad rows to a temporary copy of the data and shows what happens to each, then sends queries that try to single people out. The source folder is not changed. It needs about 700 MB of free temporary space.
+
 ## Ingestion rules
 
 Every row read is either accepted or logged once in `audit.rejections`, under the first rule it fails. The run stops if the totals do not add up.

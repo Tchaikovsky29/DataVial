@@ -74,3 +74,12 @@ def test_missing_column_stops_the_run(tmp_path, load):
     (tmp_path / "conditions.csv").write_text("START,STOP\n")
     with pytest.raises(IngestError, match="PATIENT"):
         ingest(duckdb.connect(), tmp_path)
+
+
+def test_unreadable_file_gives_a_clear_error_without_source_values(tmp_path, load):
+    load()
+    with (tmp_path / "patients.csv").open("ab") as handle:  # the file uses \r\n
+        handle.write(b"p2,1960-05-01,,999-00-0002" + b"," * 21 + b"\np3\n")
+    with pytest.raises(IngestError, match="patients.csv cannot be read") as error:
+        ingest(duckdb.connect(), tmp_path)
+    assert "999-00-0002" not in str(error.value)

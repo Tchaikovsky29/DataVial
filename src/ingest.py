@@ -125,17 +125,24 @@ def _load_raw(
     """
     con.execute("DROP TABLE IF EXISTS reject_errors")
     con.execute("DROP TABLE IF EXISTS reject_scans")
-    con.execute(
-        f"""
-        CREATE TABLE raw.{table.name} AS
-        SELECT row_number() OVER () AS source_row, {_column_list(table)}
-        FROM read_csv(
-            ?, columns = ?, header = true, auto_detect = false,
-            delim = ',', quote = '"', escape = '"', store_rejects = true
+    try:
+        con.execute(
+            f"""
+            CREATE TABLE raw.{table.name} AS
+            SELECT row_number() OVER () AS source_row, {_column_list(table)}
+            FROM read_csv(
+                ?, columns = ?, header = true, auto_detect = false,
+                delim = ',', quote = '"', escape = '"', store_rejects = true
+            )
+            """,
+            [str(data_dir / table.filename), {column: "VARCHAR" for column in header}],
         )
-        """,
-        [str(data_dir / table.filename), {column: "VARCHAR" for column in header}],
-    )
+    except duckdb.InvalidInputException:
+        # DuckDB's own message can quote a source line, so it is not passed on.
+        raise IngestError(
+            f"{table.filename} cannot be read as CSV. "
+            "Check for mixed line endings or an unclosed quote."
+        ) from None
     con.execute(
         """
         INSERT INTO audit.rejections

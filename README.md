@@ -51,6 +51,29 @@ Every row read is either accepted or logged once in `audit.rejections`, under th
 - The log stores the row number, reason and column, never the value, so it holds no identifying details.
 - `row_kind` says how to read `row_number`: `record` counts the data rows that loaded, starting at 1; `line` is the line in the file, used for malformed lines.
 
+### View the rejected rows
+
+Run the pipeline first. The log is in the private store, `work/private.duckdb`, and this prints how many rows were rejected for each reason, then the first 20:
+
+```bash
+python -c "
+import duckdb
+con = duckdb.connect('work/private.duckdb', read_only=True)
+con.sql('SELECT table_name, reason, count(*) AS row_count FROM audit.rejections GROUP BY ALL ORDER BY ALL').show()
+con.sql('SELECT * FROM audit.rejections ORDER BY table_name, row_kind, row_number LIMIT 20').show()
+"
+```
+
+To save the whole log as a CSV file, which holds row numbers and reasons but no patient details:
+
+```bash
+python -c "
+import duckdb
+con = duckdb.connect('work/private.duckdb', read_only=True)
+con.sql('SELECT * FROM audit.rejections ORDER BY table_name, row_kind, row_number').write_csv('work/rejected_rows.csv')
+"
+```
+
 ## Normalization rules
 
 Counts are for the supplied data. Altered rows are counted in `audit.changes`; removed rows join `audit.rejections`.

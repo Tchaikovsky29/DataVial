@@ -100,6 +100,14 @@ def count_patients(con: duckdb.DuckDBPyConnection, query: CountQuery) -> int:
     return count
 
 
+def count_everyone(con: duckdb.DuckDBPyConnection) -> int:
+    """All patients in the store, or raise Refused if there are too few."""
+    total = con.execute("SELECT count(*) FROM patients").fetchone()[0]
+    if total < MIN_COUNT:
+        raise Refused
+    return total
+
+
 def _matching_patients(con: duckdb.DuckDBPyConnection, criterion: Criterion) -> set[str]:
     if isinstance(criterion, Diagnosis):
         return _patients(

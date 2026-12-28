@@ -2,7 +2,7 @@
 
 Turns raw patient records into one clean, private dataset that researchers can query.
 
-**Status:** ingestion, normalization, privacy and the query API are built.
+**Status:** ingestion, normalization, privacy, the query API and a web page are built.
 
 ## Run
 
@@ -96,7 +96,11 @@ Counts are for the supplied data. Altered rows are counted in `audit.changes`; r
 python -m src.api        # reads output/research.duckdb, serves http://127.0.0.1:8000
 ```
 
-Open `http://127.0.0.1:8000/docs` to try it in the browser. The research question:
+- `http://127.0.0.1:8000` explains the project.
+- `http://127.0.0.1:8000/try/` is where you ask questions. Pick **The research question** to see the brief's.
+- `http://127.0.0.1:8000/docs` lists the endpoints. This page alone needs the internet, because FastAPI loads its styling from another site.
+
+The research question from the command line:
 
 ```bash
 curl -s http://127.0.0.1:8000/count -H 'Content-Type: application/json' -d '{"criteria": [
@@ -112,6 +116,9 @@ curl -s http://127.0.0.1:8000/count -H 'Content-Type: application/json' -d '{"cr
 | `POST /count` | Counts patients who meet all of 1 to 5 criteria (`diagnosis`, `drug`, `lab`) |
 | `GET /codes/condition?search=diabetes` | Finds diagnosis codes. Use `observation` for lab tests |
 | `GET /drugs` | Lists the generic drug names |
+| `GET /total` | Counts everyone in the store, with the same limit of 10 |
+
+The web pages use these same endpoints, so they can show nothing the API would refuse. They load nothing from other sites.
 
 It returns only counts. It answers 403 when a count is refused and 422 when a query is not valid.
 
@@ -132,3 +139,16 @@ Rule 2 stops the simplest case inside one query. It does not remember earlier qu
 4. **Random noise with a total budget (differential privacy).** Comparing pairs misses cleverer combinations of many queries. Adding a little noise to each count, and limiting how much each project can ask in total, is the only one of these with a mathematical guarantee. The same query must always get the same noisy answer, or repeats would average the noise away.
 
 The cost is accuracy: with noise, the answer above might be 64 or 69. The brief needs an exact count, so noise is not in this version. A refusal also gives away a little, because it hints that a small group exists.
+
+## Web page source
+
+The page is in `frontend/` (React, TypeScript, Tailwind). The built copy in `src/web/` is committed, so running DataVial does not need Node. To change the page:
+
+```bash
+cd frontend
+npm install
+npm run dev      # live preview; needs python -m src.api running too
+npm run build    # updates src/web
+```
+
+The search box and the hidden-text effect are from [Kokonut UI](https://kokonutui.com), and the funnel is from [Bklit UI](https://bklit.com). Both are MIT licensed and sit in `frontend/src/components/kokonutui` and `charts`.

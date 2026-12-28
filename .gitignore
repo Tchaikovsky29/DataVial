@@ -229,3 +229,6 @@ coherent-clinical-data-csv/
 *.duckdb
 *.duckdb.wal
 untracked/*
+
+# Front end: keep its lib folder, which the Python rules above would ignore
+!frontend/src/lib/

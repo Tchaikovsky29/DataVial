@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/hanken-grotesk';
+
+/* The page is light only, so dark styles in the installed components stay off. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+  --background: #f4f8f8;
+  --surface: #ffffff;
+  --foreground: #10272d;
+  --muted: #e9f0f0;
+  --muted-foreground: #536a70;
+  --border: #d6e1e2;
+  --field-border: #7d9397;
+  --primary: #0c6b6b;
+  --primary-strong: #084f50;
+  --deep: #0a3638;
+  --deep-muted: #a9cbca;
+  --chart-1: #0c6b6b;
+  --chart-grid: #d6e1e2;
+}
+
+@theme inline {
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-field-border: var(--field-border);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-deep: var(--deep);
+  --color-deep-muted: var(--deep-muted);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+}

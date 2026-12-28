@@ -106,3 +106,26 @@ def test_invalid_query_is_rejected(ask, criteria):
 def test_sql_in_a_value_is_only_text(ask):
     ask_count = ask(patients=people(30), conditions=each(CONDITION, range(15)))
     assert ask_count(DIABETES | {"code": "x' OR '1'='1"}).status_code == 403
+
+
+def test_lab_tests_list_their_unit(build, tmp_path):
+    rows = each(OBSERVATION, range(10), UNITS="mmol/mol", VALUE="48", DESCRIPTION="HbA1c")
+    build(patients=people(10), observations=rows).close()
+    client = TestClient(create_app(tmp_path / "out" / "research.duckdb"))
+    assert client.get("/codes/observation").json() == [
+        {"code": "4548-4", "description": "HbA1c", "unit": "%"}]
+
+
+def test_web_page_is_served_without_hiding_the_api(ask, tmp_path):
+    ask()
+    client = TestClient(create_app(tmp_path / "out" / "research.duckdb"))
+    assert "<title>DataVial</title>" in client.get("/").text
+    assert "<title>Try it | DataVial</title>" in client.get("/try").text
+    assert client.get("/drugs").json() == []
+
+
+@pytest.mark.parametrize("count, status", [(9, 403), (10, 200)])
+def test_total_follows_the_same_limit(ask, tmp_path, count, status):
+    ask(patients=people(count), conditions=[], medications=[], observations=[])
+    client = TestClient(create_app(tmp_path / "out" / "research.duckdb"))
+    assert client.get("/total").status_code == status

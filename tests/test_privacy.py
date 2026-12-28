@@ -1,35 +1,12 @@
 """Privacy tests: what the research store holds, and what it must never hold."""
 
-import duckdb
 import pytest
 
-from src.normalize import normalize
-from src.privacy import (
-    PrivacyError, load_or_create_key, publish, research_id, shift_days,
-)
+from src.privacy import PrivacyError, load_or_create_key, research_id, shift_days
 
-from .conftest import CONDITION, MEDICATION, OBSERVATION, PATIENT
+from .conftest import CONDITION, KEY, MEDICATION, OBSERVATION, PATIENT, people
 
-KEY = b"k" * 32
 SMOKER = OBSERVATION | {"CODE": "72166-2", "TYPE": "text", "UNITS": ""}
-
-
-@pytest.fixture
-def build(load, tmp_path):
-    """Run every stage and open the research store."""
-
-    def _build(key=KEY, **rows):
-        con = load(**rows)
-        normalize(con)
-        target = tmp_path / "out" / "research.duckdb"
-        publish(con, key, target)
-        return duckdb.connect(str(target), read_only=True)
-
-    return _build
-
-
-def people(count, **changes):
-    return [PATIENT | {"Id": f"p{n}", "SSN": f"999-00-{n:04}"} | changes for n in range(count)]
 
 
 def one(con, sql):

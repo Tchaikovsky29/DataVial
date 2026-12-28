@@ -2,7 +2,7 @@
 
 Turns raw patient records into one clean, private dataset that researchers can query.
 
-**Status:** ingestion, normalization and privacy are built. The query API is next.
+**Status:** ingestion, normalization, privacy and the query API are built.
 
 ## Run
 
@@ -81,3 +81,46 @@ Counts are for the supplied data. Altered rows are counted in `audit.changes`; r
 - **Stable IDs:** the key is created on the first run in `work/secret.key`. Keep it and later runs give the same IDs and shifts; delete it and they all change.
 - **Final check:** before the store is published, all its text is searched for every patient's ID numbers, address and full name. Any match stops the run and nothing is published.
 - **Known limits:** the store still has one row per event, so an unusual medical history could single someone out. Share it only through the query API. A long record can also show that someone is over 90, because it can start at age 0.
+
+## Query API
+
+```bash
+python -m src.api        # reads output/research.duckdb, serves http://127.0.0.1:8000
+```
+
+Open `http://127.0.0.1:8000/docs` to try it in the browser. The research question:
+
+```bash
+curl -s http://127.0.0.1:8000/count -H 'Content-Type: application/json' -d '{"criteria": [
+  {"type": "diagnosis", "code": "44054006"},
+  {"type": "drug", "name": "metformin", "min_age_at_start": 18},
+  {"type": "lab", "code": "4548-4", "above": 5.7, "after_first": "metformin"}
+]}'
+# {"patients":66}
+```
+
+| Endpoint | What it does |
+|---|---|
+| `POST /count` | Counts patients who meet all of 1 to 5 criteria (`diagnosis`, `drug`, `lab`) |
+| `GET /codes/condition?search=diabetes` | Finds diagnosis codes. Use `observation` for lab tests |
+| `GET /drugs` | Lists the generic drug names |
+
+It returns only counts. It answers 403 when a count is refused and 422 when a query is not valid.
+
+A count is refused when:
+
+1. it is under 10, including 0; or
+2. dropping any one criterion would add 1 to 9 patients. For example, if 215 patients take a drug and 214 of them also have a diagnosis, the second count is refused, because subtracting it from the first would describe one person.
+
+Both refusals have the same wording, so the answer does not say which rule applied.
+
+### Several queries that together reveal one person
+
+Rule 2 stops the simplest case inside one query. It does not remember earlier queries, so someone could still compare two separate ones, such as HbA1c above 5.7 and above 5.8. Before real use we would add, in this order:
+
+1. **Named users and a query log.** Nothing below works if we cannot tell who asked what.
+2. **A check against past answers.** Keep the set of patients behind each answered count in the private store. Refuse a new query if its set differs from an earlier one by 1 to 9 patients. Check across all users, since two people can share answers.
+3. **Fixed steps for lab limits and ages,** such as HbA1c in steps of 0.5, so limits cannot be moved a little at a time.
+4. **Random noise with a total budget (differential privacy).** Comparing pairs misses cleverer combinations of many queries. Adding a little noise to each count, and limiting how much each project can ask in total, is the only one of these with a mathematical guarantee. The same query must always get the same noisy answer, or repeats would average the noise away.
+
+The cost is accuracy: with noise, the answer above might be 64 or 69. The brief needs an exact count, so noise is not in this version. A refusal also gives away a little, because it hints that a small group exists.

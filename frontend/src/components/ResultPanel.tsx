@@ -18,6 +18,8 @@ export type Result =
   | { status: 'loading' }
   | { status: 'failed' }
   | { status: 'answered'; id: number; steps: Step[] }
+  /** Separate questions, asked one after another. */
+  | { status: 'compared'; id: number; steps: Step[] }
 
 interface Props {
   result: Result
@@ -43,7 +45,7 @@ export function ResultPanel({ result, catalogue }: Props) {
           className="flex flex-1 flex-col"
           exit={{ opacity: 0 }}
           initial={{ opacity: 0, y: 8 }}
-          key={result.status === 'answered' ? result.id : result.status}
+          key={'id' in result ? result.id : result.status}
           transition={{ duration: 0.18 }}
         >
           <ResultBody catalogue={catalogue} result={result} />
@@ -63,6 +65,8 @@ function ResultBody({ result, catalogue }: Props) {
     )
   }
   if (result.status === 'idle') return <Everyone catalogue={catalogue} />
+
+  if (result.status === 'compared') return <Compared steps={result.steps} />
 
   const { total } = catalogue
   // The narrowing starts from everyone, so the first criterion shows its own cut.
@@ -190,13 +194,45 @@ function Refused({ steps }: { steps: Step[] }) {
         <p className="font-semibold">Why a count is withheld</p>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-deep-muted">
           <li>It is under 10 patients, or</li>
-          <li>comparing it with a broader count would describe under 10 patients.</li>
+          <li>comparing it with a broader count, or an earlier answer, would describe under 10 patients.</li>
         </ul>
         <p className="mt-3 text-deep-muted">
           We do not say which, because that is a clue too. Removing a criterion or widening a limit
           may help.
         </p>
       </div>
+    </>
+  )
+}
+
+function Compared({ steps }: { steps: Step[] }) {
+  const withheld = steps.filter(({ answer }) => answer.status === 'refused').length
+  return (
+    <>
+      <h3 className="flex items-center gap-2 font-semibold text-lg">
+        <ShieldCheck aria-hidden className="size-5 text-primary" />
+        The API remembers what it has told you
+      </h3>
+      <p className="mt-6 text-balance font-bold text-4xl tracking-tight sm:text-5xl">
+        {withheld} of {steps.length} answers withheld
+      </p>
+      <ol className="mt-8 divide-y divide-border border-border border-y">
+        {steps.map(({ label, answer }) => (
+          <li className="flex items-baseline justify-between gap-4 py-3.5 text-lg" key={label}>
+            <span>{label}</span>
+            {answer.status === 'counted' ? (
+              <span className="font-bold text-2xl tabular-nums">{answer.patients.toLocaleString('en')}</span>
+            ) : (
+              <span className="rounded-lg bg-deep px-3 py-1 font-semibold text-base text-white">Withheld</span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-auto max-w-2xl pt-8 text-lg text-muted-foreground">
+        Each question is harmless alone. But subtracting two close answers would count the few people
+        in between, so the API withholds any answer whose patients differ from an earlier one’s by
+        fewer than 10.
+      </p>
     </>
   )
 }

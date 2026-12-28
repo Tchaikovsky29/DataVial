@@ -42,6 +42,16 @@ export const RESEARCH_EXAMPLE: Example = {
   criteria: RESEARCH_QUESTION,
 }
 
+/** Asked one after another, as someone comparing the answers would. */
+export const COMPARISON = {
+  title: 'Compare several answers',
+  note: 'Ask the research question again, moving the HbA1c limit a little each time.',
+  attempts: [5.7, 5.8, 5.9, 6].map((above) => ({
+    label: `HbA1c above ${above.toFixed(1)}`,
+    criteria: [...RESEARCH_QUESTION.slice(0, 2), { ...RESEARCH_QUESTION[2], above }],
+  })),
+}
+
 export const ATTACKS: Example[] = [
   {
     title: 'Ask about a rare drug',

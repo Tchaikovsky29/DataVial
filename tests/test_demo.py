@@ -23,5 +23,6 @@ def test_demo_passes_and_leaves_the_source_alone(load, tmp_path, capsys):
 
     shown = capsys.readouterr().out
     assert shown.count("  ok  ") == len(BAD_ROWS)
-    assert shown.count("15 patients") == 3
+    # The question three times, and its 5.8 variant, which here finds the same people.
+    assert shown.count("15 patients") == 4
     assert source.read_bytes() == original

@@ -160,7 +160,7 @@ export default function LandingPage() {
       <Section className="py-20 lg:py-24">
         <Heading title="Two harmless counts can expose one person">
           Refusing small counts is not enough. DataVial also checks what a count gives away when it
-          is compared with a broader one.
+          is compared with a broader one, or with an answer you already have.
         </Heading>
         <div className="mt-12 grid items-stretch gap-4 text-center md:grid-cols-[1fr_auto_1fr_auto_1fr] md:gap-6">
           <Sum label="take a drug" value="215" />
@@ -182,7 +182,7 @@ export default function LandingPage() {
               Ask your own question, or try to break it.
             </h2>
             <p className="mt-3 text-lg text-muted-foreground">
-              The query page has three ready-made attempts to single someone out.
+              The query page has four ready-made attempts to single someone out.
             </p>
           </div>
           <TryLink className="h-13 shrink-0 px-7 text-lg" />

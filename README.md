@@ -4,7 +4,7 @@
 
 Turns raw patient records into one clean, private dataset that researchers can query.
 
-**Status:** ingestion, normalization, privacy, the query API and a web page are built.
+The data is the [Coherent Data Set](https://registry.opendata.aws/synthea-coherent-data/) (MITRE, CC BY 4.0), using the four CSV files from the hackathon brief's download link. All patients are synthetic.
 
 ## Run
 
@@ -134,12 +134,30 @@ Both refusals have the same wording, so the answer does not say which rule appli
 
 ### Several queries that together reveal one person
 
-Rule 2 stops the simplest case inside one query. It does not remember earlier queries, so someone could still compare two separate ones, such as HbA1c above 5.7 and above 5.8. Before real use I would add, in this order:
+The first two rules look at one query. Someone could still ask twice, such as for HbA1c above 5.7 and then above 5.8, and subtract. So there is a third rule, in `src/memory.py`:
 
-1. **Named users and a query log.** Nothing below works if I cannot tell who asked what.
-2. **A check against past answers.** Keep the set of patients behind each answered count in the private store. Refuse a new query if its set differs from an earlier one by 1 to 9 patients. Check across all users, since two people can share answers.
-3. **Fixed steps for lab limits and ages,** such as HbA1c in steps of 0.5, so limits cannot be moved a little at a time.
-4. **Random noise with a total budget (differential privacy).** Comparing pairs misses cleverer combinations of many queries. Adding a little noise to each count, and limiting how much each project can ask in total, is the only one of these with a mathematical guarantee. The same query must always get the same noisy answer, or repeats would average the noise away.
+3. a count is refused when its patients differ from those behind an earlier answer by 1 to 9 people.
+
+To see it work, run the attack with the memory off and then on:
+
+```bash
+python -m src.attack
+```
+
+| Attack on the supplied data | Without memory | With memory |
+|---|---|---|
+| 70 queries, moving the HbA1c limit | 210 pairs of answers reveal a group under 10 | 0 |
+| 91 queries, moving the age limit | 101 pairs reveal a group under 10 | 0 |
+
+- **The order of questions matters.** An answer can be withheld because of what was asked before it. The research question and its steps count as already asked, so they are always answered.
+- **Memory lasts until the API restarts** and is never written to disk. It allows 500 different answers.
+- **On your own machine, everyone shares one memory.** The live site uses `--separate-visitors`, which gives each browser its own through a cookie, so strangers cannot block each other. Clearing the cookie resets it.
+
+This does not catch everything. Before real use I would add, in this order:
+
+1. **Named users and a query log.** Memory should follow a person, not a cookie, and last between restarts. It should also be checked across users, since two people can share answers.
+2. **Fixed steps for lab limits and ages,** such as HbA1c in steps of 0.5, so limits cannot be moved a little at a time.
+3. **Random noise with a total budget (differential privacy).** Comparing pairs misses cleverer combinations of three or more answers. Adding a little noise to each count, and limiting how much each project can ask in total, is the only one of these with a mathematical guarantee. The same query must always get the same noisy answer, or repeats would average the noise away.
 
 The cost is accuracy: with noise, the answer above might be 64 or 69. The brief needs an exact count, so noise is not in this version. A refusal also gives away a little, because it hints that a small group exists.
 

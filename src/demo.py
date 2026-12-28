@@ -23,13 +23,8 @@ from .api import create_app
 from .ingest import IngestError
 from .pipeline import run_pipeline
 from .privacy import PrivacyError
+from .query import RESEARCH_QUESTION
 from .schema import ALL_TABLES, OBSERVATIONS
-
-RESEARCH_QUESTION = [
-    {"type": "diagnosis", "code": "44054006"},
-    {"type": "drug", "name": "metformin", "min_age_at_start": 18},
-    {"type": "lab", "code": "4548-4", "above": 5.7, "after_first": "metformin"},
-]
 
 
 @dataclass(frozen=True)
@@ -58,6 +53,8 @@ QUERIES = [
     ("Subtraction, step 1: patients on nicotine patches", [{"type": "drug", "name": "nicotine"}]),
     ("Subtraction, step 2: those who also have 'Smokes tobacco daily'",
      [{"type": "drug", "name": "nicotine"}, {"type": "diagnosis", "code": "449868002"}]),
+    ("Comparing two answers: the research question with a limit of 5.8, not 5.7",
+     [*RESEARCH_QUESTION[:2], RESEARCH_QUESTION[2] | {"above": 5.8}]),
     ("Asking for one patient by ID", [{"type": "patient", "id": "P-000"}]),
 ]
 

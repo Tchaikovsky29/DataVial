@@ -9,4 +9,4 @@ COPY output/research.duckdb output/research.duckdb
 RUN useradd --no-create-home app
 USER app
 ENV PORT=8000
-CMD ["sh", "-c", "exec python -m src.api --host 0.0.0.0 --port $PORT"]
+CMD ["sh", "-c", "exec python -m src.api --host 0.0.0.0 --port $PORT --separate-visitors"]

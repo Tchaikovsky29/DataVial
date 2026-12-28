@@ -7,16 +7,27 @@ A count is refused when it is under ``MIN_COUNT``, or when dropping any one
 criterion would change it by 1 to ``MIN_COUNT - 1`` patients. Without the second
 rule, "everyone on drug A" minus "everyone on drug A with diagnosis B" could
 single out one person. Both cases get the same answer, so the refusal does not
-say which rule applied.
+say which rule applied. ``memory.py`` adds a third rule, across queries.
 """
 
-from typing import Annotated, Literal, Union
+from typing import TYPE_CHECKING, Annotated, Literal, Union
 
 import duckdb
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .drug_names import generic_ingredients
 from .privacy import MIN_GROUP, OLDEST_AGE, WITHHELD
+
+if TYPE_CHECKING:
+    from .memory import AnswerMemory
+
+# The question in the brief: adults with type 2 diabetes whose HbA1c was above
+# 5.7% after starting metformin.
+RESEARCH_QUESTION = [
+    {"type": "diagnosis", "code": "44054006"},
+    {"type": "drug", "name": "metformin", "min_age_at_start": 18},
+    {"type": "lab", "code": "4548-4", "above": 5.7, "after_first": "metformin"},
+]
 
 MIN_COUNT = MIN_GROUP
 MAX_CRITERIA = 5
@@ -77,32 +88,53 @@ class CountQuery(BaseModel):
 
 
 class Refused(Exception):
-    """The count would describe too few patients."""
+    """The count is not given."""
 
-    def __init__(self) -> None:
-        super().__init__(
-            f"Refused: this count, or its difference from a slightly broader "
-            f"query, would describe fewer than {MIN_COUNT} patients."
-        )
+    def __init__(
+        self,
+        message: str = f"Refused: this count, alone or compared with another one, "
+                       f"would describe fewer than {MIN_COUNT} patients.",
+    ) -> None:
+        super().__init__(message)
 
 
-def count_patients(con: duckdb.DuckDBPyConnection, query: CountQuery) -> int:
-    """Patients who meet every criterion, or raise Refused."""
+def count_patients(
+    con: duckdb.DuckDBPyConnection,
+    query: CountQuery,
+    memory: "AnswerMemory | None" = None,
+    visitor: str = "",
+) -> int:
+    """How many patients meet every criterion, or raise Refused.
+
+    With a memory, the count is also compared with the visitor's earlier ones.
+    """
+    group = find_patients(con, query)
+    if memory is not None:
+        memory.check(visitor, group)
+    return len(group)
+
+
+def find_patients(con: duckdb.DuckDBPyConnection, query: CountQuery) -> set[str]:
+    """The patients who meet every criterion, or raise Refused. Never sent out."""
     groups = [_matching_patients(con, criterion) for criterion in query.criteria]
-    everyone = _patients(con, "SELECT patient_id FROM patients")
-    count = len(everyone.intersection(*groups))
-    if count < MIN_COUNT:
+    everyone = all_patients(con)
+    group = everyone.intersection(*groups)
+    if len(group) < MIN_COUNT:
         raise Refused
     for index in range(len(groups)):
         broader = everyone.intersection(*groups[:index], *groups[index + 1:])
-        if 0 < len(broader) - count < MIN_COUNT:
+        if 0 < len(broader) - len(group) < MIN_COUNT:
             raise Refused
-    return count
+    return group
+
+
+def all_patients(con: duckdb.DuckDBPyConnection) -> set[str]:
+    return _patients(con, "SELECT patient_id FROM patients")
 
 
 def count_everyone(con: duckdb.DuckDBPyConnection) -> int:
     """All patients in the store, or raise Refused if there are too few."""
-    total = con.execute("SELECT count(*) FROM patients").fetchone()[0]
+    total = len(all_patients(con))
     if total < MIN_COUNT:
         raise Refused
     return total

@@ -65,10 +65,11 @@ def test_count_that_isolates_people_by_subtraction_is_refused(ask, left_out, sta
     ask_count = ask(
         patients=people(60),
         medications=each(MEDICATION, range(30)),
-        conditions=each(CONDITION, range(30 - left_out)),
+        conditions=each(CONDITION, range(30 - left_out), CODE="38341003"),
     )
+    hypertension = {"type": "diagnosis", "code": "38341003"}
+    assert ask_count(METFORMIN, hypertension).status_code == status
     assert ask_count(METFORMIN).status_code == 200
-    assert ask_count(METFORMIN, DIABETES).status_code == status
 
 
 def test_count_that_isolates_people_left_out_of_everyone_is_refused(ask):

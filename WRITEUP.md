@@ -9,19 +9,19 @@
 Four CSV files go in, one research store comes out, and a query API returns counts from it. It is Python and DuckDB, and a full run takes about 10 seconds.
 
 1. **Ingestion.** Every row is accepted or logged once with a reason. The run stops if the totals do not add up. I removed 1,249 exact duplicates.
-2. **Normalization.** Dates stay as written, drugs become generic ingredients, and each lab test has one unit. The main trap was 12,773 globulin rows labelled g/L whose values only make sense as g/dL. Converting them would have made them 10 times too small, so I corrected the label. I also removed 2,144 ECG images, because I cannot check an image for identifying details.
+2. **Normalization.** Dates stay as written, drugs become generic ingredients, and each lab test has one unit. The main trap was 12,773 globulin rows labelled g/L whose values only make sense as g/dL. So I corrected the label instead of converting the number. I also removed 2,144 ECG images, because I cannot check an image for identifying details.
 3. **Privacy.** The research store is a new file. Each patient has one made-up ID, from a keyed hash, which stands in for their name, address and every ID number. All of a patient's dates move back by the same 1 to 365 days (bonus). Birth dates are replaced by exact age at each event, so shifting cannot change who was 18.
 4. **Query API.** It counts by diagnosis, drug and lab value, and refuses counts under 10.
 
-**Beyond the brief: refusing by subtraction.** Suppose 215 patients take a drug and 214 of them also have a diagnosis. Both counts are large, but subtracting them describes one person. So I also refuse a count when dropping one criterion would add 1 to 9 patients. Claude suggested this rule.
+**Beyond the brief: refusing by subtraction.** If 215 patients take a drug and 214 of them also have a diagnosis, subtracting describes one person. So I refuse a count when dropping one criterion would add 1 to 9 patients. The API also remembers its answers, and refuses one whose patients differ from an earlier answer's by 1 to 9. The brief only asks for a written plan for this. In my own attack of 70 queries, 210 pairs of answers revealed a small group without the memory, and none did with it.
 
-**My extra feature: a website.** It has a query builder, a page that follows seven invented rows through the pipeline as you scroll, and one-click attempts to single someone out. The scrolling page was my idea, to show the whole flow from raw file to research store. Query results come from the same API, so the site cannot show what the API refuses.
+**My extra feature: a website.** It has a query builder, one-click attempts to single someone out, and a page that follows seven invented rows through the pipeline as you scroll. The scrolling page was my idea, to show the whole flow.
 
 **Bad inputs.** The demo adds nine bad rows to a copy of the data, for a patient who only lacks a high HbA1c. Eight are rejected and one is correctly converted. The answer stays at 66.
 
 ## Limits
 
-- The API does not remember earlier queries, so two separate ones can still be compared. The README explains my plan: a query log, checks against past answers, fixed steps, then noise with a budget.
+- The memory compares pairs of answers, not cleverer combinations, and on the live site clearing cookies resets it. The README has the rest of my plan: logins and a query log, fixed steps, then noise with a budget.
 - The research store has one row per event. An unusual history could single someone out, so it should be reached only through the API.
 - Brand-only drug names are mapped by hand, and only eight lab tests have a believable-range check.
 

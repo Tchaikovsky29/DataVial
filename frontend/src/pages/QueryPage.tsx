@@ -1,13 +1,21 @@
 import { ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
-import { type Catalogue, type Criterion, countSteps, loadCatalogue } from '../api'
+import { type Catalogue, type Criterion, count, countSteps, loadCatalogue } from '../api'
 import { CriterionRow } from '../components/CriterionRow'
 import { CriterionSearch } from '../components/CriterionSearch'
 import { RequestJson } from '../components/RequestJson'
 import { type Result, ResultPanel } from '../components/ResultPanel'
 import { SiteLayout } from '../components/SiteLayout'
-import { ATTACKS, criterionLabel, type Example, MAX_CRITERIA, RESEARCH_EXAMPLE } from '../criteria'
+import {
+  ATTACKS,
+  COMPARISON,
+  criterionLabel,
+  type Example,
+  MAX_CRITERIA,
+  RESEARCH_EXAMPLE,
+  RESEARCH_QUESTION,
+} from '../criteria'
 
 interface Item {
   id: number
@@ -52,16 +60,34 @@ export default function QueryPage() {
   }
 
   /** Counts after each criterion is added, so the page can show the narrowing. */
-  async function run(request: object[], labels: string[]) {
+  function run(request: object[], labels: string[]) {
+    return show(async (id) => {
+      const answers = await countSteps(request)
+      const steps = answers.map((answer, index) => ({ label: labels[index], answer }))
+      return { status: 'answered', id, steps }
+    })
+  }
+
+  function compareAnswers() {
+    edit(withIds(RESEARCH_QUESTION))
+    show(async (id) => {
+      const steps = []
+      // One at a time, because each answer decides what the next may give away.
+      for (const { label, criteria } of COMPARISON.attempts) {
+        steps.push({ label, answer: await count(criteria) })
+      }
+      return { status: 'compared', id, steps }
+    })
+  }
+
+  async function show(ask: (id: number) => Promise<Result>) {
     const id = ++latestRun.current
     setResult({ status: 'loading' })
     // The button may be far from the result, above all on a phone.
     resultArea.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     try {
-      const answers = await countSteps(request)
-      if (id !== latestRun.current) return
-      const steps = answers.map((answer, index) => ({ label: labels[index], answer }))
-      setResult({ status: 'answered', id, steps })
+      const next = await ask(id)
+      if (id === latestRun.current) setResult(next)
     } catch {
       if (id === latestRun.current) setResult({ status: 'failed' })
     }
@@ -148,7 +174,10 @@ export default function QueryPage() {
               <ArrowRight aria-hidden className="size-4" />
             </button>
 
-            <Examples onPick={(criteria) => showExample(criteria, catalogue)} />
+            <Examples
+              onCompare={compareAnswers}
+              onPick={({ criteria }) => showExample(criteria, catalogue)}
+            />
           </div>
 
           <div className="min-w-0 scroll-my-24" ref={resultArea}>
@@ -162,30 +191,41 @@ export default function QueryPage() {
   )
 }
 
-function Examples({ onPick }: { onPick: (criteria: object[]) => void }) {
+interface ExamplesProps {
+  onPick: (example: Example) => void
+  onCompare: () => void
+}
+
+function Examples({ onPick, onCompare }: ExamplesProps) {
   return (
     <div className="mt-10">
       <h2 className="font-semibold text-xl">Or start from an example</h2>
       <ExampleList examples={[RESEARCH_EXAMPLE]} onPick={onPick} />
       <h3 className="mt-6 font-semibold">Try to single someone out</h3>
+      <ExampleList examples={[COMPARISON]} onPick={onCompare} />
       <ExampleList examples={ATTACKS} onPick={onPick} />
     </div>
   )
 }
 
-function ExampleList({ examples, onPick }: { examples: Example[]; onPick: (criteria: object[]) => void }) {
+interface ExampleListProps<T> {
+  examples: T[]
+  onPick: (example: T) => void
+}
+
+function ExampleList<T extends { title: string; note: string }>({ examples, onPick }: ExampleListProps<T>) {
   return (
     <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
-      {examples.map(({ title, note, criteria }) => (
-        <li key={title}>
+      {examples.map((example) => (
+        <li key={example.title}>
           <button
             className="group flex w-full items-center justify-between gap-4 px-4 py-3 text-left -outline-offset-2 transition-colors hover:bg-muted"
-            onClick={() => onPick(criteria)}
+            onClick={() => onPick(example)}
             type="button"
           >
             <span>
-              <span className="block font-medium">{title}</span>
-              <span className="block text-muted-foreground text-sm">{note}</span>
+              <span className="block font-medium">{example.title}</span>
+              <span className="block text-muted-foreground text-sm">{example.note}</span>
             </span>
             <ArrowRight
               aria-hidden

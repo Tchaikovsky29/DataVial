@@ -1,0 +1,6 @@
+# Send only what the image needs, so no source data or key can end up in it.
+*
+!requirements.txt
+!src
+!output/research.duckdb
+**/__pycache__

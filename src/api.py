@@ -99,6 +99,8 @@ def create_app(store: Path) -> FastAPI:
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m src.api")
     parser.add_argument("--store", type=Path, default=Path("output/research.duckdb"))
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="address to listen on; the default is this machine only")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     if not args.store.is_file():
@@ -107,8 +109,7 @@ def main() -> int:
 
     import uvicorn
 
-    # Local only: there are no user accounts yet.
-    uvicorn.run(create_app(args.store), host="127.0.0.1", port=args.port)
+    uvicorn.run(create_app(args.store), host=args.host, port=args.port)
     return 0
 
 

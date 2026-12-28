@@ -1,5 +1,7 @@
 # DataVial
 
+**Live site:** https://datavial-latest.onrender.com (free hosting, so the first visit can take about a minute to load)
+
 Turns raw patient records into one clean, private dataset that researchers can query.
 
 **Status:** ingestion, normalization, privacy, the query API and a web page are built.
@@ -60,7 +62,7 @@ Counts are for the supplied data. Altered rows are counted in `audit.changes`; r
 | `blanked_impossible_death_date` | Death is invalid, before birth or in the future: blank it, keep the row | 0 |
 | `flagged_after_death` | Dated after the patient died: keep and flag | 141 medications, 2,065 observations |
 | `replaced_with_generic_name` | Drug text becomes a list of generic ingredients, without brand, salt, dose or form | 371,210 |
-| `flagged_unrecognised_drug_name` | Looks like a brand we do not list: keep and flag | 0 |
+| `flagged_unrecognised_drug_name` | Looks like a brand that is not listed: keep and flag | 0 |
 | `standardised_unit_spelling` | Same unit, different spelling, e.g. `[iU]/L` to `U/L` | 105 |
 | `corrected_unit_label` | The label is wrong but the number is right (see below) | 27,413 |
 | `converted_unit` | The number is converted, e.g. HbA1c mmol/mol to % | 0 |
@@ -132,14 +134,27 @@ Both refusals have the same wording, so the answer does not say which rule appli
 
 ### Several queries that together reveal one person
 
-Rule 2 stops the simplest case inside one query. It does not remember earlier queries, so someone could still compare two separate ones, such as HbA1c above 5.7 and above 5.8. Before real use we would add, in this order:
+Rule 2 stops the simplest case inside one query. It does not remember earlier queries, so someone could still compare two separate ones, such as HbA1c above 5.7 and above 5.8. Before real use I would add, in this order:
 
-1. **Named users and a query log.** Nothing below works if we cannot tell who asked what.
+1. **Named users and a query log.** Nothing below works if I cannot tell who asked what.
 2. **A check against past answers.** Keep the set of patients behind each answered count in the private store. Refuse a new query if its set differs from an earlier one by 1 to 9 patients. Check across all users, since two people can share answers.
 3. **Fixed steps for lab limits and ages,** such as HbA1c in steps of 0.5, so limits cannot be moved a little at a time.
 4. **Random noise with a total budget (differential privacy).** Comparing pairs misses cleverer combinations of many queries. Adding a little noise to each count, and limiting how much each project can ask in total, is the only one of these with a mathematical guarantee. The same query must always get the same noisy answer, or repeats would average the noise away.
 
 The cost is accuracy: with noise, the answer above might be 64 or 69. The brief needs an exact count, so noise is not in this version. A refusal also gives away a little, because it hints that a small group exists.
+
+## Live site
+
+The `Dockerfile` packages the API, the web pages and the research store. The source data, the private store and the secret key are not in it. Run the pipeline first, then:
+
+```bash
+docker build -t datavial .
+docker run --rm -p 8000:8000 datavial
+```
+
+- **Keep the image private.** Anyone who can download it gets the research store itself, with one row per event, not just counts.
+- **The live site has no logins.** That is acceptable only because every patient in this data is synthetic. With real patients, it would first need the steps listed above.
+- **To use another data folder,** run the pipeline on it and start the API on your own machine. By default the API accepts connections only from that machine.
 
 ## Web page source
 

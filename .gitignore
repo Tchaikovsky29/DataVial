@@ -228,3 +228,4 @@ coherent-clinical-data-csv/
 /output/
 *.duckdb
 *.duckdb.wal
+untracked/*

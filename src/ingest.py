@@ -59,7 +59,7 @@ def ingest(con: duckdb.DuckDBPyConnection, data_dir: Path) -> None:
         _reject_unlinked_events(con, table)
         _reject_duplicates_and_stage(con, table)
 
-    _check_every_row_accounted_for(con)
+    check_every_row_accounted_for(con, accepted_schema="staged")
 
 
 def rejection_summary(con: duckdb.DuckDBPyConnection) -> list[tuple]:
@@ -72,12 +72,14 @@ def rejection_summary(con: duckdb.DuckDBPyConnection) -> list[tuple]:
     ).fetchall()
 
 
-def row_counts(con: duckdb.DuckDBPyConnection) -> list[tuple]:
+def row_counts(
+    con: duckdb.DuckDBPyConnection, accepted_schema: str = "staged"
+) -> list[tuple]:
     """Row totals as (table, read, rejected, accepted)."""
     counts = []
     for table in ALL_TABLES:
         loaded = _scalar(con, f"SELECT count(*) FROM raw.{table.name}")
-        accepted = _scalar(con, f"SELECT count(*) FROM staged.{table.name}")
+        accepted = _scalar(con, f"SELECT count(*) FROM {accepted_schema}.{table.name}")
         malformed, rejected = con.execute(
             """
             SELECT count(*) FILTER (row_kind = 'line'), count(*)
@@ -87,6 +89,17 @@ def row_counts(con: duckdb.DuckDBPyConnection) -> list[tuple]:
         ).fetchone()
         counts.append((table.name, loaded + malformed, rejected, accepted))
     return counts
+
+
+def check_every_row_accounted_for(
+    con: duckdb.DuckDBPyConnection, accepted_schema: str
+) -> None:
+    """Fail if any row was neither accepted nor logged as rejected."""
+    for name, read, rejected, accepted in row_counts(con, accepted_schema):
+        if read != rejected + accepted:
+            raise RuntimeError(
+                f"{name}: read {read} rows but {accepted} accepted + {rejected} rejected"
+            )
 
 
 def _read_header(data_dir: Path, table: Table) -> list[str]:
@@ -204,14 +217,6 @@ def _reject(
         """,
         [table.name, reason, detail],
     )
-
-
-def _check_every_row_accounted_for(con: duckdb.DuckDBPyConnection) -> None:
-    for name, read, rejected, accepted in row_counts(con):
-        if read != rejected + accepted:
-            raise RuntimeError(
-                f"{name}: read {read} rows but {accepted} accepted + {rejected} rejected"
-            )
 
 
 def _rejected_rows(table: Table) -> str:

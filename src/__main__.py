@@ -18,7 +18,9 @@ def main() -> int:
     args = parser.parse_args()
 
     args.work.mkdir(parents=True, exist_ok=True)
-    with duckdb.connect(args.work / "private.duckdb") as con:
+    store = args.work / "private.duckdb"
+    store.unlink(missing_ok=True)  # every run is a full rebuild
+    with duckdb.connect(store) as con:
         try:
             ingest(con, args.data)
         except IngestError as error:

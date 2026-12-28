@@ -97,6 +97,7 @@ python -m src.api        # reads output/research.duckdb, serves http://127.0.0.1
 ```
 
 - `http://127.0.0.1:8000` explains the project.
+- `http://127.0.0.1:8000/pipeline/` follows seven example rows through every stage as you scroll.
 - `http://127.0.0.1:8000/try/` is where you ask questions. Pick **The research question** to see the brief's.
 - `http://127.0.0.1:8000/docs` lists the endpoints. This page alone needs the internet, because FastAPI loads its styling from another site.
 
@@ -150,5 +151,7 @@ npm install
 npm run dev      # live preview; needs python -m src.api running too
 npm run build    # updates src/web
 ```
+
+The row counts on the landing and pipeline pages are for the supplied data and are written into the page. The research question's counts are asked of the API each time.
 
 The search box and the hidden-text effect are from [Kokonut UI](https://kokonutui.com), and the funnel is from [Bklit UI](https://bklit.com). Both are MIT licensed and sit in `frontend/src/components/kokonutui` and `charts`.

@@ -1,7 +1,9 @@
 import { ArrowRight, Minus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { LiveAnswer } from '../components/LiveAnswer'
+import { PeopleScene } from '../components/PeopleScene'
 import { SiteLayout, TryLink } from '../components/SiteLayout'
+import { useResearchCounts } from '../useResearchCounts'
 
 /** Figures below are for the supplied dataset; the README lists every rule and count. */
 const STAGES = [
@@ -42,6 +44,8 @@ const RECORD = [
 ]
 
 export default function LandingPage() {
+  const counts = useResearchCounts()
+
   return (
     <SiteLayout page="home">
       <Section className="grid items-center gap-12 py-14 lg:grid-cols-[6fr_5fr] lg:gap-16 lg:py-24">
@@ -55,13 +59,15 @@ export default function LandingPage() {
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
             <TryLink className="h-13 px-7 text-lg" />
-            <a className="font-semibold text-primary underline underline-offset-4 hover:text-primary-strong" href="#how-it-works">
+            <a className="font-semibold text-primary underline underline-offset-4 hover:text-primary-strong" href="/pipeline/">
               See how it works
             </a>
           </div>
         </div>
-        <LiveAnswer />
+        <LiveAnswer counts={counts} />
       </Section>
+
+      {Array.isArray(counts) && <PeopleScene counts={counts} />}
 
       <div className="border-border border-y bg-surface">
         <Section className="py-20 lg:py-24" id="how-it-works">
@@ -85,6 +91,12 @@ export default function LandingPage() {
               </li>
             ))}
           </ol>
+          <a
+            className="mt-10 inline-block font-semibold text-lg text-primary underline underline-offset-4 hover:text-primary-strong"
+            href="/pipeline/"
+          >
+            Follow one patient’s rows through all of it
+          </a>
         </Section>
       </div>
 

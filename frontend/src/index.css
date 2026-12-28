@@ -17,6 +17,9 @@
   --primary-strong: #084f50;
   --deep: #0a3638;
   --deep-muted: #a9cbca;
+  --glow: #6fc7bf;
+  --reject: #9c3426;
+  --reject-surface: #faecea;
   --chart-1: #0c6b6b;
   --chart-grid: #d6e1e2;
 }
@@ -33,6 +36,9 @@
   --color-primary: var(--primary);
   --color-primary-strong: var(--primary-strong);
   --color-deep: var(--deep);
+  --color-glow: var(--glow);
+  --color-reject: var(--reject);
+  --color-reject-surface: var(--reject-surface);
   --color-deep-muted: var(--deep-muted);
 }
 

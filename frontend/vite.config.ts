@@ -12,7 +12,7 @@ export default defineConfig({
   build: {
     outDir: '../src/web',
     emptyOutDir: true,
-    rolldownOptions: { input: ['index.html', 'try/index.html'] },
+    rolldownOptions: { input: ['index.html', 'try/index.html', 'pipeline/index.html'] },
   },
   server: { proxy: { '/count': api, '/codes': api, '/drugs': api, '/total': api, '/docs': api, '/openapi.json': api } },
 })

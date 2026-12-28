@@ -1,33 +1,17 @@
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
-import { countSteps, loadTotal } from '../api'
-import { RESEARCH_QUESTION } from '../criteria'
+import type { ResearchCounts } from '../useResearchCounts'
 import { CountUp } from './CountUp'
 
 const LABELS = ['Everyone', 'With type 2 diabetes', 'Started metformin as adults', 'HbA1c above 5.7% afterwards']
 
-/** The research question, asked of the API when the page opens. */
-export function LiveAnswer() {
-  const [counts, setCounts] = useState<number[] | null>(null)
-  const [unavailable, setUnavailable] = useState(false)
-
-  useEffect(() => {
-    Promise.all([loadTotal(), countSteps(RESEARCH_QUESTION)]).then(
-      ([total, answers]) => {
-        const found = answers.flatMap((answer) => (answer.status === 'counted' ? [answer.patients] : []))
-        if (total !== null && found.length === answers.length) setCounts([total, ...found])
-        else setUnavailable(true)
-      },
-      () => setUnavailable(true),
-    )
-  }, [])
-
+/** The research question's answer, asked of the API when the page opened. */
+export function LiveAnswer({ counts }: { counts: ResearchCounts }) {
   return (
     <div className="rounded-2xl bg-deep p-7 text-white sm:p-9">
       <p className="font-medium text-lg leading-snug">
         How many adults with type 2 diabetes had an HbA1c above 5.7% after starting metformin?
       </p>
-      {unavailable ? (
+      {counts === 'unavailable' ? (
         <p className="mt-8 text-deep-muted">This dataset cannot answer that without describing too few people.</p>
       ) : (
         <>

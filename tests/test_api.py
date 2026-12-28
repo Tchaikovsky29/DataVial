@@ -121,6 +121,7 @@ def test_web_page_is_served_without_hiding_the_api(ask, tmp_path):
     client = TestClient(create_app(tmp_path / "out" / "research.duckdb"))
     assert "<title>DataVial</title>" in client.get("/").text
     assert "<title>Try it | DataVial</title>" in client.get("/try").text
+    assert "<title>How it works | DataVial</title>" in client.get("/pipeline").text
     assert client.get("/drugs").json() == []
 
 

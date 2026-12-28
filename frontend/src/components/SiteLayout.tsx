@@ -3,15 +3,15 @@ import type { ReactNode } from 'react'
 import { cn } from '../lib/utils'
 
 const LINKS = [
-  { href: '/#how-it-works', label: 'How it works' },
+  { href: '/pipeline/', label: 'How it works' },
   { href: '/#privacy', label: 'Privacy' },
   { href: '/docs', label: 'API docs' },
 ]
 
-export function SiteLayout({ page, children }: { page: 'home' | 'try'; children: ReactNode }) {
+export function SiteLayout({ page, children }: { page: 'home' | 'pipeline' | 'try'; children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-border border-b bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-40 border-border border-b bg-background">
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-5 sm:px-8">
           <a className="flex items-center gap-2 font-bold text-lg" href="/">
             <img alt="" className="size-7" src="/favicon.svg" />
@@ -19,7 +19,12 @@ export function SiteLayout({ page, children }: { page: 'home' | 'try'; children:
           </a>
           <div className="ml-auto hidden items-center gap-7 md:flex">
             {LINKS.map(({ href, label }) => (
-              <a className="font-medium text-muted-foreground text-sm hover:text-foreground" href={href} key={href}>
+              <a
+                aria-current={page === 'pipeline' && href === '/pipeline/' ? 'page' : undefined}
+                className="font-medium text-muted-foreground text-sm hover:text-foreground aria-[current]:text-primary"
+                href={href}
+                key={href}
+              >
                 {label}
               </a>
             ))}
